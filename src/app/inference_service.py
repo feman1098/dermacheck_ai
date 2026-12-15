@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 
 from config import config
 from src.app.image_validator import ImageValidationResult
+from src.app.domain_validator import DomainImageValidator, DomainResult
 from src.llm.fact_sheets import get_fact_sheet
 from src.llm.fallback import ExplanationResult, ExplanationService
 from src.model.predict import DermaCheckPredictor
@@ -68,18 +69,34 @@ class AnalysisResult:
         }
 
 
+class UnsupportedImageError(ValueError):
+    """Raised when the domain model says the upload is not dermatoscopic."""
+
+
 class InferenceService:
     def __init__(
         self,
         predictor: DermaCheckPredictor,
         explanation_service: Optional[ExplanationService] = None,
+        domain_validator: Optional[DomainImageValidator] = None,
     ) -> None:
         self.predictor = predictor
         self.explanation_service = explanation_service or ExplanationService()
+        self.domain_validator = domain_validator
 
     def analyse(self, validation: ImageValidationResult) -> AnalysisResult:
         if not validation.ok or validation.image is None:
             raise ValueError("Cannot analyse an invalid image")
+
+        if self.domain_validator is not None:
+            domain_result = self.domain_validator.predict(validation.image)
+            if not domain_result.accepted:
+                raise UnsupportedImageError(
+                    "Image rejected by the domain validator. The uploaded image "
+                    f"was classified as {domain_result.label} (model score "
+                    f"{domain_result.score:.1%}). Please upload a supported "
+                    "dermatoscopic close-up. This automated check can make mistakes."
+                )
 
         started = time.perf_counter()
         prediction = self.predictor.predict_image(validation.image)
@@ -143,4 +160,5 @@ def create_default_service(
     """Create the real inference service; raises if the model is unavailable."""
 
     predictor = DermaCheckPredictor(model_path=model_path)
-    return InferenceService(predictor)
+    domain_validator = DomainImageValidator()
+    return InferenceService(predictor, domain_validator=domain_validator)

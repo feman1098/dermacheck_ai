@@ -1,0 +1,32 @@
+{
+  "model_name": "dermacheck_final",
+  "framework": "TensorFlow/Keras",
+  "architecture": "MobileNetV2 transfer-learning classifier with seven-way softmax output",
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "preprocessing": "RGB resize to 224x224; MobileNetV2 preprocess_input; values scaled to [-1,1]",
+  "num_classes": 7,
+  "label_order": [
+    "AKIEC",
+    "BCC",
+    "BKL",
+    "DF",
+    "MEL",
+    "NV",
+    "VASC"
+  ],
+  "model_file": "models/final/dermacheck_final.keras",
+  "evaluation": {
+    "test_accuracy": 0.6308119361554476,
+    "test_macro_f1": 0.48808755656919295,
+    "note": "Reported from the project training/evaluation session. The test set had already been examined during development; interpret as prototype evaluation, not an independent clinical validation."
+  },
+  "limitations": [
+    "Educational research prototype only; not a diagnostic tool.",
+    "Softmax outputs are model scores, not calibrated probabilities.",
+    "Performance is uneven across the seven classes; clinical decisions must not be based on these outputs."
+  ]
+}

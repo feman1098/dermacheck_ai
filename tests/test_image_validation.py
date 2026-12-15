@@ -95,18 +95,18 @@ def test_blank_image_is_rejected() -> None:
     assert result.code == "blank_image"
 
 
-def test_screenshot_like_image_is_flagged_not_blocked() -> None:
+def test_screenshot_like_image_passes_technical_checks_for_domain_model() -> None:
     array = np.full((300, 500, 3), 252, dtype=np.uint8)
     array[80:220, 40:460] = 30
     buffer = io.BytesIO()
     Image.fromarray(array).save(buffer, format="PNG")
     result = validate_upload("screenshot.png", buffer.getvalue(), "image/png")
     assert result.ok
-    assert result.plausibility == "uncertain"
+    assert result.code == "ok"
     assert result.warnings
 
 
-def test_green_landscape_is_flagged() -> None:
+def test_green_landscape_passes_technical_checks_for_domain_model() -> None:
     rng = np.random.default_rng(1)
     array = np.zeros((300, 400, 3), dtype=np.uint8)
     array[:, :, 1] = rng.integers(120, 240, size=(300, 400), dtype=np.uint8)
@@ -116,7 +116,8 @@ def test_green_landscape_is_flagged() -> None:
     Image.fromarray(array).save(buffer, format="JPEG", quality=90)
     result = validate_upload("landscape.jpg", buffer.getvalue(), "image/jpeg")
     assert result.ok
-    assert result.plausibility == "uncertain"
+    assert result.code == "ok"
+    assert result.warnings
 
 
 def test_missing_filename_is_handled() -> None:

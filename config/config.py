@@ -31,7 +31,8 @@ PROCESSED_METADATA_PATH: Path = PROCESSED_DIR / "metadata_clean.csv"
 MODELS_DIR: Path = PROJECT_ROOT / "models"
 CHECKPOINT_DIR: Path = MODELS_DIR / "checkpoints"
 FINAL_MODEL_DIR: Path = MODELS_DIR / "final"
-DEFAULT_MODEL_PATH: Path = FINAL_MODEL_DIR / "dermacheck_mobilenetv2.keras"
+DEFAULT_MODEL_PATH: Path = FINAL_MODEL_DIR / "dermacheck_final.keras"
+DEFAULT_DOMAIN_MODEL_PATH: Path = MODELS_DIR / "domain_validator.keras"
 MODEL_CONFIG_PATH: Path = PROJECT_ROOT / "config" / "model_config.json"
 
 FACT_SHEET_DIR: Path = PROJECT_ROOT / "fact_sheets"
@@ -43,13 +44,27 @@ LOGS_DIR: Path = PROJECT_ROOT / "logs"
 
 SPLIT_MANIFEST_PATH: Path = SPLITS_DIR / "split_manifest.csv"
 SPLIT_STATS_PATH: Path = SPLITS_DIR / "split_statistics.json"
-UNCERTAINTY_CONFIG_PATH: Path = RESULTS_DIR / "uncertainty_config.json"
+UNCERTAINTY_CONFIG_PATH: Path = RESULTS_DIR / "uncertainty_config_new_model.json"
 
 MODEL_PATH: Path = Path(
     os.environ.get("DERMACHECK_MODEL_PATH") or DEFAULT_MODEL_PATH
 )
+DOMAIN_MODEL_PATH: Path = Path(
+    os.environ.get("DERMACHECK_DOMAIN_MODEL_PATH") or DEFAULT_DOMAIN_MODEL_PATH
+)
 if not MODEL_PATH.is_absolute():
     MODEL_PATH = PROJECT_ROOT / MODEL_PATH
+
+# Optional: download the trained model at startup (useful on Streamlit Community
+# Cloud, where large binaries are normally not committed to Git). When this is
+# empty the app only looks for a local model file and otherwise shows a clear
+# "model unavailable" message. No placeholder model is ever generated.
+MODEL_URL: str = os.environ.get("DERMACHECK_MODEL_URL", "").strip()
+MODEL_SHA256: str = os.environ.get("DERMACHECK_MODEL_SHA256", "").strip()
+MAX_MODEL_BYTES: int = int(
+    os.environ.get("DERMACHECK_MAX_MODEL_BYTES", str(600 * 1024 * 1024))
+)
+ALLOWED_MODEL_EXTENSIONS: Tuple[str, ...] = (".keras", ".h5")
 
 for _directory in (
     RAW_DIR,
@@ -125,7 +140,8 @@ LABEL_INDEX: Dict[str, int] = {label: i for i, label in enumerate(LABEL_ORDER)}
 # ---------------------------------------------------------------------------
 # Image / upload rules
 # ---------------------------------------------------------------------------
-IMG_SIZE: Tuple[int, int] = (224, 224)
+IMG_SIZE: Tuple[int, int] = (224, 224)  # seven-class classifier
+DOMAIN_IMG_SIZE: Tuple[int, int] = (160, 160)  # domain validator
 IMG_CHANNELS: int = 3
 MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024  # 5 MB
 ALLOWED_EXTENSIONS: Tuple[str, ...] = (".jpg", ".jpeg", ".png")

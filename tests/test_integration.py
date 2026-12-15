@@ -170,8 +170,11 @@ def test_all_valid_uploads_produce_a_valid_label() -> None:
 
 
 def test_real_model_predicts_valid_label_if_available() -> None:
+    import importlib.util
     if not config.MODEL_PATH.exists():
         pytest.skip("Trained model not available in this environment")
+    if importlib.util.find_spec("tensorflow") is None:
+        pytest.skip("TensorFlow is not installed in this test environment")
     predictor = DermaCheckPredictor(model_path=config.MODEL_PATH)
     image = Image.fromarray(
         np.random.default_rng(3).integers(20, 230, size=(224, 224, 3), dtype=np.uint8)

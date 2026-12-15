@@ -48,8 +48,16 @@ env/
 .ipynb_checkpoints/
 logs/*.log
 logs/*.jsonl
+logs/*.pid
 !logs/.gitkeep
 
 # ---- OS ----
 .DS_Store
 Thumbs.db
+
+# The two inference models are intentionally included in the deployment bundle.
+!models/final/dermacheck_final.keras
+!models/domain_validator.keras
+
+# Unnecessary test image
+images (1).jpg
